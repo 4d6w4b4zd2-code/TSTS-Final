@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "address_fields.html" import fields %}
+{% block title %}Yeni talep{% endblock %}
+{% block content %}
+<a class="back" href="{{ url_for('ana_sayfa') }}">← Taleplerime dön</a>
+<div class="page-head"><div><h1>Yeni servis talebi</h1><p class="muted">Cihaz bilgilerinizi girin ve yaşadığınız arızayı açıklayın.</p></div></div>
+{% if acik_talep %}
+<section class="notice error duplicate-notice" role="alert">
+  <strong>Bu cihaz için zaten açık bir servis talebi var.</strong>
+  <p>Aynı seri numarasıyla yeni talep oluşturamazsınız. Mevcut talebiniz üzerinden işlemlerinizi takip edebilirsiniz.</p>
+  <a class="button secondary" href="{{ url_for('talep_detay', talep_id=acik_talep) }}">Talep #{{ acik_talep }} görüntüle</a>
+</section>
+{% endif %}
+<form method="post" class="card form-card stack">
+  <input type="hidden" name="csrf" value="{{ session.csrf }}">
+  <h2>Cihaz bilgileri</h2>
+  <p class="form-note">Talebinizin doğru değerlendirilmesi ve hatalı fiyat teklifi verilmemesi için cihaz bilgilerinizi doğru girdiğinizden emin olun.</p>
+  <div class="form-grid">
+    <div class="stack"><label for="marka">Marka</label><input id="marka" name="marka" required maxlength="60" value="{{ request.form.get('marka','') }}" placeholder="Örn. Apple"></div>
+    <div class="stack"><label for="model">Model</label><input id="model" name="model" required maxlength="100" value="{{ request.form.get('model','') }}" placeholder="Örn. iPad Pro 11 inç"></div>
+  </div>
+  <label for="seri_numarasi">Seri numarası (isteğe bağlı)</label>
+  <input id="seri_numarasi" name="seri_numarasi" maxlength="100" value="{{ request.form.get('seri_numarasi','') }}">
+  <hr>
+  <h2>Arıza açıklaması</h2>
+  <label for="ariza">Cihazdaki sorun nedir?</label>
+  <textarea id="ariza" name="ariza" required maxlength="1000" rows="5" placeholder="Örn. Cihaz şarj olmuyor.">{{ request.form.get('ariza','') }}</textarea>
+  <hr>
+  <h2>Teslimat adresi</h2>
+  <p class="hint">Cihazınızın geri teslim edileceği adresi seçin veya yeni bir adres ekleyin.</p>
+  {% if adresler %}
+  <h3>Kayıtlı adresleriniz</h3>
+  <div class="stack">
+    {% for adres in adresler %}
+    <label class="saved-address address-choice">
+      <input type="radio" name="adres_secimi" value="kayitli:{{ adres.adres_id }}" {{ 'checked' if secim == ('kayitli:' ~ adres.adres_id) }}>
+      <span><strong>{{ adres.tur }}</strong><span class="saved-address-text">{{ adres.adres }}</span></span>
+    </label>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {{ fields(adres_girdileri, secim) }}
+  <p class="hint">Seçilen teslimat adresi talep üzerinde saklanır. Yalnızca kaydetme kutusunu işaretlediğiniz adresler hesabınıza eklenir.</p>
+  <p class="form-note">Talebi oluşturduktan sonra cihazınızı servise teslim edin veya gönderin. Cihaz servise ulaştığında inceleme ve fiyatlandırma yapılabilir.</p>
+  <div class="actions"><a class="button secondary" href="{{ url_for('ana_sayfa') }}">Vazgeç</a><button class="primary">Talebi oluştur</button></div>
+</form>
+{% endblock %}

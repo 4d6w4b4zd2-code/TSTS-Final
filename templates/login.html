@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Giriş{% endblock %}
+{% block content %}
+<div class="login-layout">
+  <section class="login-intro">
+    <span class="kicker">TEKNİK SERVİS TAKİP SİSTEMİ</span>
+    <h1>Servis sürecinizi<br>tek yerden yönetin.</h1>
+    <p>Servis talepleri, inceleme, fiyat teklifi ve cihaz teslimi.</p>
+    <div class="login-flow">
+      <div>Servis talebi → İnceleme ve teklif → Onarım ve teslim</div>
+    </div>
+  </section>
+  <section class="card login-card">
+    <h2>Hesabınıza giriş yapın</h2>
+    <p class="muted">Müşteriler e-posta adresi, personel kullanıcı adı ile giriş yapabilir.</p>
+    <form method="post" class="stack">
+      <input type="hidden" name="csrf" value="{{ session.csrf }}">
+      <label for="kullanici">E-posta veya kullanıcı adı</label>
+      <input id="kullanici" name="kullanici" autocomplete="username" required autofocus>
+      <label for="parola">Parola</label>
+      <input id="parola" name="parola" type="password" required autocomplete="current-password">
+      <button class="primary wide">Giriş yap</button>
+    </form>
+    <div class="register-link"><span>Henüz hesabınız yok mu?</span> <a href="{{ url_for('kayit') }}">Müşteri hesabı oluştur</a></div>
+    <details class="demo"><summary>Demo hesapları</summary>
+      <p>Vizedeki örnek kullanıcılar ile yerel kullanım içindir.</p>
+      <dl><dt>Müşteri</dt><dd>musteri1 / Tsts-musteri1!</dd><dt>Teknisyen</dt><dd>teknisyen1 / Tsts-teknisyen1!</dd><dt>Servis görevlisi</dt><dd>gorevli1 / Tsts-gorevli1!</dd></dl>
+      <p>Diğer demo hesapları README dosyasındadır.</p>
+    </details>
+  </section>
+</div>
+{% endblock %}

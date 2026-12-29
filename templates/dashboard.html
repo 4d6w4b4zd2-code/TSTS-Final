@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Servis talepleri{% endblock %}
+{% macro rows(talepler) %}
+{% if talepler %}
+<div class="table-scroll">
+  <table>
+    <thead><tr><th>Cihaz</th>{% if g.kullanici.rol != 'musteri' %}<th>Müşteri</th>{% endif %}<th>Arıza</th><th>Durum</th><th>Teklif</th><th class="detail-column">Detay</th></tr></thead>
+    <tbody>{% for t in talepler %}
+    <tr data-request-id="{{ t.talep_id }}"><td><strong>{{ t.model }}</strong><small>{{ t.marka }} · Talep #{{ t.talep_id }}</small></td>
+    {% if g.kullanici.rol != 'musteri' %}<td>{{ t.musteri }}</td>{% endif %}
+    <td class="fault">{{ t.ariza_aciklamasi|truncate(65) }}</td><td><span class="status {{ t.durum|lower }}">{{ durumlar[t.durum] }}</span>{% if t.durum == 'CREATED' %}<small>{{ 'Cihaz servise ulaştı' if t.cihaz_alindi else 'Cihaz bekleniyor' }}</small>{% elif t.durum == 'REJECTED' and g.kullanici.rol != 'teknisyen' %}<small>{{ 'Cihaz iade edildi' if t.iade_tarihi else 'İade bekleniyor' }}</small>{% endif %}</td>
+    <td class="amount">{{ "%.2f"|format(t.teklif_tutari) ~ " TL" if t.teklif_tutari is not none else "—" }}</td>
+    <td class="detail-column">{% if g.kullanici.rol == 'musteri' and t.durum == 'AWAITING_APPROVAL' %}<a class="button primary offer-link" href="{{ url_for('talep_detay', talep_id=t.talep_id) }}">Teklifi görüntüle</a>{% else %}<a class="button secondary detail-button" href="{{ url_for('talep_detay', talep_id=t.talep_id) }}">Görüntüle</a>{% endif %}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+</div>
+{% else %}<div class="empty">Bu filtreye uygun servis talebi bulunmuyor.</div>{% endif %}
+{% endmacro %}
+{% block content %}
+<div class="page-head">
+  <div><div class="kicker">{{ roller[g.kullanici.rol] }}</div><h1>{% if g.kullanici.rol == 'musteri' %}Servis taleplerim{% elif g.kullanici.rol == 'teknisyen' %}Atanan talepler{% else %}Servis talepleri{% endif %}</h1><p class="muted">Cihazların durumunu takip edin ve gerekli işlemleri yapın.</p></div>
+  {% if g.kullanici.rol == 'musteri' %}<a class="button primary" href="{{ url_for('yeni_talep') }}">+ Yeni servis talebi</a>{% endif %}
+</div>
+<div class="stats">
+  {% for key, label in [('toplam','Toplam talep'),('acik','Açık talep'),('bekleyen','Fiyat verildi'),('kapali','Kapalı talep')] %}
+  <div class="stat"><span>{{ label }}</span><strong>{{ sayilar[key] }}</strong></div>
+  {% endfor %}
+</div>
+<section class="card list-card" id="acik-talepler">
+  <div class="section-head"><h2>Açık talepler <span class="count">{{ acik_talepler|length }}</span></h2>
+    <form method="get" class="filter">
+      <label for="durum">Durum</label>
+      <select id="durum" name="durum">
+        {% for val, lbl in [('all','Tümü'),('open','Açık talepler'),('closed','Kapalı talepler')] %}
+        <option value="{{ val }}" {{ 'selected' if filtre == val }}>{{ lbl }}</option>
+        {% endfor %}
+        {% for val, lbl in durumlar.items() %}<option value="{{ val }}" {{ 'selected' if filtre == val }}>{{ lbl }}</option>{% endfor %}
+      </select><button class="secondary">Filtrele</button>
+    </form>
+  </div>
+  {% if filtre == 'closed' or filtre in kapali %}<div class="empty">Kapalı talepler aşağıdaki bölümde gösteriliyor.</div>{% else %}{{ rows(acik_talepler) }}{% endif %}
+</section>
+{% if filtre == 'all' or filtre == 'closed' or filtre in kapali %}
+<details class="card closed-card spaced" id="kapali-talepler" {% if filtre == 'closed' or filtre in kapali %}open{% endif %}>
+  {% set pending = kapali_talepler|selectattr('durum', 'equalto', 'REJECTED')|rejectattr('iade_tarihi')|list|length %}
+  <summary><span>Kapalı talepler <span class="count">{{ kapali_talepler|length }}</span></span><small>{% if pending and g.kullanici.rol != 'teknisyen' %}{{ pending }} cihazın iadesi bekleniyor{% else %}Teslim edilen ve reddedilen kayıtlar{% endif %}</small></summary>
+  {{ rows(kapali_talepler) }}
+</details>
+{% endif %}
+{% endblock %}

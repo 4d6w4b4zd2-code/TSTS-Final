@@ -1,0 +1,122 @@
+{% macro address_row(idx, value, secim) %}
+{% set valid = value.adres and value.adres|length <= 500 and value.tur in ['Ev','İş','Diğer'] %}
+<div class="address-entry stack" data-address-index="{{ idx }}" data-confirmed="{{ 'true' if valid else 'false' }}">
+  <div class="stack address-editor" {{ 'hidden' if valid }}>
+    <label for="yeni_adres_{{ idx }}">Açık adres</label>
+    <textarea id="yeni_adres_{{ idx }}" name="yeni_adres" maxlength="500" rows="3" placeholder="Mahalle, sokak, bina ve daire no, ilçe, il">{{ value.adres or '' }}</textarea>
+    <label for="adres_turu_{{ idx }}">Adres türü</label>
+    <select id="adres_turu_{{ idx }}" name="adres_turu">
+      {% for tur in ['Ev','İş','Diğer'] %}<option value="{{ tur }}" {{ 'selected' if (value.tur or 'Diğer') == tur }}>{{ tur }}</option>{% endfor %}
+    </select>
+    <p class="address-error" role="alert" hidden>Açık adres boş bırakılamaz.</p>
+    <button type="button" class="primary save-address">Adresi kaydet</button>
+    <label class="address-choice"><input type="checkbox" name="adres_kaydet" value="{{ idx }}" {{ 'checked' if value.kaydet }}>Sonraki işlemlerim için adresimi kaydet</label>
+    <button type="button" class="secondary cancel-address">Vazgeç</button>
+  </div>
+  <div class="address-preview stack" {{ 'hidden' if not valid }}>
+    <label class="address-choice"><input type="radio" name="adres_secimi" value="yeni:{{ idx }}" {{ 'checked' if secim == ('yeni:' ~ idx) }}><span><strong class="preview-type">{{ value.tur or 'Diğer' }}</strong><span class="saved-address-text preview-text">{{ value.adres or '' }}</span></span></label>
+    <small class="hint preview-remember">{{ 'Talep oluşturulduğunda hesabınıza da kaydedilecek.' if value.kaydet else 'Yalnızca bu talepte kullanılabilir.' }}</small>
+    <button type="button" class="secondary edit-address">Düzenle</button>
+  </div>
+</div>
+{% endmacro %}
+
+{% macro fields(adres_girdileri, secim='') %}
+<button class="secondary add-address" type="button" id="add-address">+ Yeni adres ekle</button>
+<div id="new-addresses" class="stack">
+{% for adres in adres_girdileri %}{{ address_row(loop.index0, adres, secim) }}{% endfor %}
+</div>
+<p id="delivery-address-error" class="address-error" role="alert" hidden>Devam etmek için bir teslimat adresi ekleyin ve seçin.</p>
+<template id="address-template">{{ address_row('__INDEX__', {}, '') }}</template>
+<script>
+  (function () {
+    const list = document.getElementById('new-addresses');
+    const button = document.getElementById('add-address');
+    const form = list.closest('form');
+    const error = document.getElementById('delivery-address-error');
+    function syncIndices() {
+      [...list.children].forEach((entry, index) => {
+        entry.dataset.addressIndex = index;
+        const textarea = entry.querySelector('textarea');
+        const select = entry.querySelector('select');
+        textarea.id = 'yeni_adres_' + index;
+        select.id = 'adres_turu_' + index;
+        entry.querySelector('.address-editor label').htmlFor = textarea.id;
+        entry.querySelectorAll('.address-editor label')[1].htmlFor = select.id;
+        entry.querySelector('input[type=checkbox]').value = index;
+        entry.querySelector('input[type=radio]').value = 'yeni:' + index;
+      });
+      button.disabled = list.children.length >= 10 || !!list.querySelector('[data-confirmed="false"]');
+    }
+    function showPreview(entry, selectAddress) {
+      const text = entry.querySelector('textarea').value.trim();
+      const tur = entry.querySelector('select').value;
+      const remember = entry.querySelector('input[type=checkbox]').checked;
+      entry.querySelector('.preview-text').textContent = text;
+      entry.querySelector('.preview-type').textContent = tur;
+      entry.querySelector('.preview-remember').textContent = remember
+        ? 'Talep oluşturulduğunda hesabınıza da kaydedilecek.' : 'Yalnızca bu talepte kullanılabilir.';
+      entry.querySelector('.address-editor').hidden = true;
+      entry.querySelector('.address-preview').hidden = false;
+      entry.dataset.confirmed = 'true';
+      if (selectAddress) entry.querySelector('input[type=radio]').checked = true;
+      error.hidden = true;
+      syncIndices();
+    }
+    function bind(entry) {
+      const textarea = entry.querySelector('textarea');
+      const select = entry.querySelector('select');
+      const checkbox = entry.querySelector('input[type=checkbox]');
+      const inlineError = entry.querySelector('.address-error');
+      const editor = entry.querySelector('.address-editor');
+      let backup = null;
+      entry.querySelector('.save-address').addEventListener('click', () => {
+        const valid = !!textarea.value.trim() && textarea.value.trim().length <= 500;
+        inlineError.hidden = valid;
+        if (!valid) { textarea.focus(); return; }
+        backup = null;
+        showPreview(entry, true);
+      });
+      entry.querySelector('.edit-address').addEventListener('click', () => {
+        if (list.querySelector('[data-confirmed="false"]')) return;
+        backup = {text:textarea.value,tur:select.value,remember:checkbox.checked};
+        entry.dataset.confirmed = 'false';
+        entry.querySelector('.address-preview').hidden = true;
+        editor.hidden = false;
+        textarea.focus();
+        syncIndices();
+      });
+      entry.querySelector('.cancel-address').addEventListener('click', () => {
+        if (backup) {
+          textarea.value=backup.text; select.value=backup.tur; checkbox.checked=backup.remember;
+          backup=null; inlineError.hidden=true; showPreview(entry,false);
+        } else {
+          entry.remove(); syncIndices();
+        }
+      });
+    }
+    button.addEventListener('click', () => {
+      if (button.disabled) return;
+      const html = document.getElementById('address-template').innerHTML.replaceAll('__INDEX__', list.children.length);
+      list.insertAdjacentHTML('beforeend', html);
+      bind(list.lastElementChild);
+      list.lastElementChild.querySelector('textarea').focus();
+      syncIndices();
+    });
+    [...list.children].forEach(bind);
+    form.addEventListener('submit', (event) => {
+      const unfinished = list.querySelector('[data-confirmed="false"]');
+      const selected = form.querySelector('input[name="adres_secimi"]:checked');
+      if (unfinished || !selected) {
+        event.preventDefault();
+        error.textContent = unfinished ? 'Açık olan adresi kaydedin veya vazgeçin.' : 'Devam etmek için bir teslimat adresi ekleyin ve seçin.';
+        error.hidden = false;
+        if (unfinished) unfinished.querySelector('textarea').focus();
+        else button.focus();
+      }
+    });
+    form.addEventListener('change', () => { error.hidden = true; });
+    syncIndices();
+  })();
+</script>
+{% endmacro %}

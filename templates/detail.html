@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Talep #{{ t.talep_id }}{% endblock %}
+{% macro csrf() %}<input type="hidden" name="csrf" value="{{ session.csrf }}">{% endmacro %}
+{% macro onay_formu(islem, buton, baslik, aciklama, onay, tehlikeli=false) %}
+<form method="post" action="{{ url_for('talep_isle',talep_id=t.talep_id,islem=islem) }}">
+  {{ csrf() }}
+  <button type="button" class="{{ 'danger' if tehlikeli else 'primary' }} wide" data-open-confirm aria-haspopup="dialog">{{ buton }}</button>
+  <dialog class="confirm-modal" aria-labelledby="onay-baslik-{{ islem }}" aria-describedby="onay-aciklama-{{ islem }}">
+    <h2 id="onay-baslik-{{ islem }}">{{ baslik }}</h2>
+    <p id="onay-aciklama-{{ islem }}">{{ aciklama }}</p>
+    <div class="confirm-actions">
+      <button type="button" class="secondary" data-close-confirm autofocus>Vazgeç</button>
+      <button type="submit" class="{{ 'danger' if tehlikeli else 'primary' }}">{{ onay }}</button>
+    </div>
+  </dialog>
+</form>
+{% endmacro %}
+{% block content %}
+<a class="back" href="{{ url_for('ana_sayfa') }}">← Talep listesine dön</a>
+<div class="page-head"><div><div class="kicker">SERVİS TALEBİ #{{ t.talep_id }}</div><h1>{{ t.model }}</h1><p class="muted">Oluşturulma: {{ t.olusturma_tarihi }}</p></div><span class="status large {{ t.durum|lower }}">{{ durumlar[t.durum] }}</span></div>
+<div class="detail-layout">
+  <div class="detail-main">
+  <section class="card info">
+    <h2>Talep bilgileri</h2>
+    <dl class="info-grid">
+      <div><dt>Müşteri</dt><dd>{{ t.musteri }}</dd></div>
+      <div><dt>Marka</dt><dd>{{ t.marka }}</dd></div>
+      <div><dt>Seri numarası</dt><dd>{{ t.seri_numarasi or '—' }}</dd></div>
+      <div><dt>Cihaz modeli</dt><dd>{{ t.model }}</dd></div>
+      <div><dt>Cihaz kabulü</dt><dd>{{ 'Servise ulaştı' if t.cihaz_alindi else 'Cihaz bekleniyor' }}</dd></div>
+      {% if g.kullanici.rol != 'musteri' %}
+      <div><dt>Teknisyen</dt><dd>{{ t.teknisyen or 'Henüz atanmadı' }}</dd></div>
+      <div><dt>Son atayan görevli</dt><dd>{{ t.atayan or '—' }}</dd></div>
+      {% endif %}
+    </dl>
+    {% if g.kullanici.rol in ('gorevli','musteri') %}
+    <hr><h3>Teslimat bilgileri</h3>
+    <dl class="info-grid">
+      {% if g.kullanici.rol == 'gorevli' %}<div><dt>Telefon</dt><dd>{{ t.telefon }}</dd></div><div><dt>E-posta</dt><dd>{{ t.e_posta or '—' }}</dd></div>{% endif %}
+      <div class="full-width"><dt>Teslimat adresi{% if t.teslimat_adresi_turu %} · {{ t.teslimat_adresi_turu }}{% endif %}</dt><dd class="break">{{ t.teslimat_adresi or 'Bu eski talepte teslimat adresi kaydedilmemiş.' }}</dd></div>
+      {% if t.durum == 'REJECTED' %}
+      <div><dt>İade durumu</dt><dd>{{ 'Cihaz iade edildi' if t.iade_tarihi else 'Cihazın iadesi bekleniyor' }}</dd></div>
+      {% if t.iade_tarihi %}<div><dt>İade tarihi</dt><dd>{{ t.iade_tarihi }}</dd></div>{% endif %}
+      {% endif %}
+    </dl>
+    {% endif %}
+    <hr><h3>Arıza açıklaması</h3><p class="break">{{ t.ariza_aciklamasi }}</p>
+    <h3>İnceleme sonucu</h3><p class="break">{{ t.inceleme_sonucu or 'Henüz inceleme sonucu kaydedilmedi.' }}</p>
+    {% if t.onarim_sonucu %}<hr><h3>Onarım sonucu</h3><p class="break">{{ t.onarim_sonucu }}</p>
+    {% elif t.durum in ('REPAIRED','DELIVERED') %}<hr><h3>Onarım sonucu</h3><p class="muted">Bu eski talepte onarım sonucu kaydedilmemiş.</p>{% endif %}
+  </section>
+  <section class="card info">
+    <h2>Fiyat teklifi</h2>
+    {% if t.teklif_tutari is not none %}
+    <div class="quote">{{ "%.2f"|format(t.teklif_tutari) }} <span>TL</span></div>
+    <dl class="info-grid"><div><dt>Teklif tarihi</dt><dd>{{ t.teklif_tarihi }}</dd></div><div><dt>Müşteri kararı</dt><dd>{{ {'PENDING':'Bekliyor','ACCEPTED':'Kabul edildi','REJECTED':'Reddedildi'}[t.teklif_karari] }}</dd></div><div><dt>Karar tarihi</dt><dd>{{ t.karar_tarihi or '—' }}</dd></div><div><dt>Teslim tarihi</dt><dd>{{ t.teslim_tarihi or '—' }}</dd></div></dl>
+    {% else %}<p class="muted">Henüz fiyat teklifi oluşturulmadı.</p>{% endif %}
+  </section>
+  </div>
+  <aside class="card action-card">
+    <h2>İşlemler</h2>
+    {% set rol = g.kullanici.rol %}
+    {% if rol == 'gorevli' and t.durum == 'CREATED' and not t.cihaz_alindi %}
+    <p>Cihaz henüz servise ulaşmadı. Fiziksel olarak teslim aldığınızda kabulü kaydedin.</p>
+    {{ onay_formu('cihaz_al', 'Cihaz servise ulaştı', 'Cihaz kabulünü onayla', 'Cihazı fiziksel olarak teslim aldınız mı? Onayladığınızda teknisyen ataması yapılabilir.', 'Teslim aldım') }}
+    {% elif rol == 'musteri' and t.durum == 'CREATED' and not t.cihaz_alindi %}
+    <p>Cihazınızın servise ulaşması bekleniyor. Cihazı servise teslim edin veya gönderin. Teslim alındıktan sonra teknisyen atanacaktır.</p>
+    {% elif rol == 'musteri' and t.durum == 'CREATED' %}
+    <p>Cihazınız servise ulaştı. Teknisyen atanması bekleniyor.</p>
+    {% elif rol == 'gorevli' and t.durum == 'CREATED' %}
+    <p class="hint">Cihaz servise ulaştı. İnceleme için teknisyene atayabilirsiniz.</p>
+    <form method="post" action="{{ url_for('talep_isle',talep_id=t.talep_id,islem='ata') }}" class="stack">{{ csrf() }}<label for="teknisyen_id">Teknisyen seçin</label><select id="teknisyen_id" name="teknisyen_id" required>{% for teknisyen in teknisyenler %}<option value="{{ teknisyen.teknisyen_id }}">{{ teknisyen.ad }} {{ teknisyen.soyad }}</option>{% endfor %}</select><button class="primary wide">Teknisyen ata</button><p class="hint">Teslime hazır olana kadar teknisyen değiştirilebilir.</p></form>
+    {% elif rol == 'gorevli' and t.durum in yeniden_atanabilir %}
+    <form method="post" action="{{ url_for('talep_isle',talep_id=t.talep_id,islem='yeniden_ata') }}" class="stack">{{ csrf() }}
+      <label for="yeni_teknisyen">Yeni teknisyen</label>
+      <select id="yeni_teknisyen" name="teknisyen_id" required><option value="" selected disabled>Teknisyen seçin</option>{% for teknisyen in teknisyenler if teknisyen.teknisyen_id != t.teknisyen_id %}<option value="{{ teknisyen.teknisyen_id }}">{{ teknisyen.ad }} {{ teknisyen.soyad }}</option>{% endfor %}</select>
+      <button class="primary wide">Teknisyeni değiştir</button>
+      <p class="hint">Talep durumu, inceleme sonucu ve fiyat teklifi korunur.</p>
+    </form>
+    {% elif rol == 'teknisyen' and t.durum == 'ASSIGNED' %}
+    <form method="post" action="{{ url_for('talep_isle',talep_id=t.talep_id,islem='incele') }}" class="stack">{{ csrf() }}<label for="inceleme">İnceleme sonucu</label><textarea id="inceleme" name="inceleme" required maxlength="1000" rows="4">{{ t.inceleme_sonucu or '' }}</textarea><button class="secondary wide">İncelemeyi kaydet</button></form>
+    <hr>
+    <form method="post" action="{{ url_for('talep_isle',talep_id=t.talep_id,islem='teklif') }}" class="stack">{{ csrf() }}<label for="tutar">Teklif tutarı (TL)</label><input id="tutar" type="number" min="0" step="0.01" name="tutar" required placeholder="0,00" {{ 'disabled' if not t.inceleme_sonucu }}><button class="primary wide" {{ 'disabled' if not t.inceleme_sonucu }}>Fiyat teklifi oluştur</button>{% if not t.inceleme_sonucu %}<p class="hint">Önce inceleme sonucu kaydedilmelidir.</p>{% else %}<p class="hint">Teklif tek sefer oluşturulur; ücretsiz onarım için 0 yazabilirsiniz.</p>{% endif %}</form>
+    {% elif rol == 'musteri' and t.durum == 'AWAITING_APPROVAL' %}
+    <p>Teklifi kabul edebilir veya reddedebilirsiniz. Reddederseniz talep kapanır ve cihazınız onarılmadan iade edilir.</p>
+    <form method="post" action="{{ url_for('talep_isle',talep_id=t.talep_id,islem='kabul') }}">{{ csrf() }}<button class="primary wide">Teklifi kabul et</button></form>
+    {{ onay_formu('ret', 'Teklifi reddet', 'Fiyat teklifini reddet', 'Teklifi reddettiğinizde talep kapanacak ve cihazınız onarılmadan iade edilecektir. Devam etmek istiyor musunuz?', 'Teklifi reddet', true) }}
+    {% elif rol == 'teknisyen' and t.durum == 'APPROVED' %}
+    <p>Müşteri teklifi kabul etti. Onarımı başlatabilirsiniz.</p><form method="post" action="{{ url_for('talep_isle',talep_id=t.talep_id,islem='baslat') }}">{{ csrf() }}<button class="primary wide">Onarımı başlat</button></form>
+    {% elif rol == 'teknisyen' and t.durum == 'IN_REPAIR' %}
+    <p>Onarım işlemi devam ediyor.</p>
+    <form method="post" action="{{ url_for('talep_isle',talep_id=t.talep_id,islem='tamamla') }}" class="stack">{{ csrf() }}
+      <label for="onarim_sonucu">Onarım sonucu</label>
+      <textarea id="onarim_sonucu" name="onarim_sonucu" rows="5" maxlength="1000" required placeholder="Örn. Cihazın butonu değiştirildi, çalışma kontrolleri yapıldı.">{{ request.form.get('onarim_sonucu','') }}</textarea>
+      <p class="hint">Cihaza yapılan işlemleri ve son kontrol sonucunu yazın.</p>
+      <button class="primary wide">Onarımı tamamla</button>
+    </form>
+    {% elif rol == 'gorevli' and t.durum == 'REPAIRED' %}
+    <p>Onarım tamamlandı. Cihaz müşteriye verildiğinde teslimi doğrulayın.</p>
+    <details class="delivery-panel" {% if request.method == 'POST' %}open{% endif %}><summary class="button primary wide">Teslimi kaydet</summary>
+      <form method="post" action="{{ url_for('talep_isle',talep_id=t.talep_id,islem='teslim') }}" class="stack">{{ csrf() }}
+        <label for="teslim_kodu">Müşteriden alınan kodu giriniz</label>
+        <input id="teslim_kodu" name="teslim_kodu" inputmode="numeric" type="text" maxlength="4" minlength="4" pattern="[0-9]{4}" placeholder="4 haneli kod" required autocomplete="off">
+        <p class="hint">Demo doğrulaması. Gerçek SMS gönderilmez.</p>
+        <button class="primary wide">Teslimi onayla</button>
+      </form>
+    </details>
+    {% elif rol == 'gorevli' and t.durum == 'REJECTED' and not t.iade_tarihi %}
+    <p>Teklif reddedildi. Cihaz müşteriye onarılmadan geri verildiğinde iadeyi doğrulayın.</p>
+    <details class="delivery-panel" {% if request.method == 'POST' %}open{% endif %}><summary class="button primary wide">İadeyi kaydet</summary>
+      <form method="post" action="{{ url_for('talep_isle',talep_id=t.talep_id,islem='iade') }}" class="stack">{{ csrf() }}
+        <label for="teslim_kodu">Müşteriden alınan kodu giriniz</label>
+        <input id="teslim_kodu" name="teslim_kodu" inputmode="numeric" type="text" maxlength="4" minlength="4" pattern="[0-9]{4}" placeholder="4 haneli kod" required autocomplete="off">
+        <p class="hint">Demo doğrulaması. Gerçek SMS gönderilmez.</p>
+        <button class="primary wide">İadeyi onayla</button>
+      </form>
+    </details>
+    {% elif rol == 'musteri' and t.durum == 'REJECTED' %}<p>{{ 'Cihazınız iade edildi.' if t.iade_tarihi else 'Teklif reddedildi. Cihazınız onarılmadan iade edilecektir.' }}</p>
+    {% elif t.durum in kapali %}<p>Bu talep kapatılmıştır.</p>
+    {% else %}<p>Bu aşamada sizin yapmanız gereken bir işlem bulunmuyor.</p>{% endif %}
+    <hr>
+    <h3>Servis akışı</h3>
+    <ol class="steps">
+    {% set akış = ['CREATED','ASSIGNED','AWAITING_APPROVAL','APPROVED','IN_REPAIR','REPAIRED','DELIVERED'] %}
+    {% for d in akış %}{% if t.durum == 'REJECTED' and loop.index0 > 2 %}{% if d == 'APPROVED' %}<li class="current rejected">Reddedildi</li>{% endif %}{% else %}
+    <li class="{{ 'current' if t.durum == d and d != 'CREATED' else 'past' if d == 'CREATED' or (t.durum == 'REJECTED' and loop.index0 <= 2) or (t.durum in akış and loop.index0 < akış.index(t.durum)) else '' }}">{{ durumlar[d] }}</li>{% if d == 'CREATED' %}<li class="{{ 'past' if t.cihaz_alindi else 'current' }}">{{ 'Cihaz servise ulaştı' if t.cihaz_alindi else 'Cihaz bekleniyor' }}</li>{% endif %}{% endif %}{% endfor %}
+    {% if t.durum == 'REJECTED' and rol != 'teknisyen' %}<li class="{{ 'past' if t.iade_tarihi else 'current' }}">{{ 'Cihaz iade edildi' if t.iade_tarihi else 'Cihazın iadesi' }}</li>{% endif %}
+    </ol>
+  </aside>
+</div>
+<script>
+  document.querySelectorAll('[data-open-confirm]').forEach((button) => {
+    const dialog = button.nextElementSibling;
+    button.addEventListener('click', () => dialog.showModal());
+    dialog.querySelector('[data-close-confirm]').addEventListener('click', () => dialog.close());
+  });
+</script>
+{% endblock %}

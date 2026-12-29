@@ -190,4 +190,3 @@ Filtre boşsa tüm talepler, eşleşme yoksa 0 kayıt gösterilir.
 Demo: gorevli1 ile girin, Fiyat verildi ve 01.12.2026–03.12.2026 seçin: 1 kayıt (#3).
 Teslim edildi ve aynı tarihler: 0 kayıt. Temizle: 9 kayıt.
 FR-12 ve FR-13 yeni gereksinimlerdir; mevcut SQL şeması değişmemiştir.
-

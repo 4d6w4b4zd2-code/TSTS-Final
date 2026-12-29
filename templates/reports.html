@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Sorgular{% endblock %}
+{% block content %}
+{% set teknisyen = g.kullanici.rol == 'teknisyen' %}
+<div class="page-head"><div><h1>Servis sorguları</h1><p class="muted">{{ 'Size atanmış açık talepler ve hazırladığınız fiyat teklifleri.' if teknisyen else 'Teknisyene atanan açık talepler ve müşteri kararı bekleyen teklifler.' }}</p></div></div>
+<section class="card list-card">
+  <div class="section-head"><h2>{{ 'Bana atanmış açık talepler' if teknisyen else 'Teknisyene atanmış açık talepler' }} <span class="count">{{ acik|length }}</span></h2>
+  {% if not teknisyen %}<form method="get" class="filter"><label for="teknisyen_id">Teknisyen</label><select id="teknisyen_id" name="teknisyen_id">{% for t in teknisyenler %}<option value="{{ t.teknisyen_id }}" {{ 'selected' if secim == t.teknisyen_id }}>{{ t.ad }} {{ t.soyad }}</option>{% endfor %}</select><button class="secondary">Listele</button></form>{% endif %}</div>
+  {% if acik %}<div class="table-scroll"><table><thead><tr><th>Cihaz</th><th>Müşteri</th><th>Arıza</th><th>Durum</th><th class="detail-column">Detay</th></tr></thead><tbody>{% for t in acik %}<tr data-request-id="{{ t.talep_id }}"><td><strong>{{ t.model }}</strong><small>{{ t.marka }} · Talep #{{ t.talep_id }}</small></td><td>{{ t.musteri }}</td><td>{{ t.ariza_aciklamasi }}</td><td><span class="status {{ t.durum|lower }}">{{ durumlar[t.durum] }}</span></td><td class="detail-column"><a class="button secondary detail-button" href="{{ url_for('talep_detay',talep_id=t.talep_id) }}">Görüntüle</a></td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty">Açık talep bulunamadı.</div>{% endif %}
+</section>
+<section class="card list-card spaced">
+  <div class="section-head"><h2>{{ 'Verdiğim fiyat teklifleri' if teknisyen else 'Müşteri kararı bekleyen fiyat teklifleri' }} <span class="count">{{ teklifler|length }}</span></h2></div>
+  {% if teklifler %}<div class="table-scroll"><table><thead><tr><th>Cihaz</th><th>Müşteri</th><th>Teklif tutarı</th><th>Teklif tarihi</th><th>Karar</th><th class="detail-column">Detay</th></tr></thead><tbody>{% for t in teklifler %}<tr data-request-id="{{ t.talep_id }}"><td><strong>{{ t.model }}</strong><small>{{ t.marka }} · Talep #{{ t.talep_id }}</small></td><td>{{ t.musteri }}</td><td>{{ "%.2f"|format(t.teklif_tutari) }} TL</td><td>{{ t.teklif_tarihi }}</td><td>{{ {'PENDING':'Bekliyor','ACCEPTED':'Kabul edildi','REJECTED':'Reddedildi'}[t.teklif_karari] }}</td><td class="detail-column">{% if teknisyen and t.teknisyen_id != g.kullanici.id %}<span class="hint">Aktarıldı</span>{% else %}<a class="button secondary detail-button" href="{{ url_for('talep_detay',talep_id=t.talep_id) }}">Görüntüle</a>{% endif %}</td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty">Fiyat teklifi bulunamadı.</div>{% endif %}
+</section>
+{% endblock %}

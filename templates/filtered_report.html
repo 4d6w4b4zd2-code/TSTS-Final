@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Filtreli servis raporu{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Filtreli servis raporu</h1><p class="muted">Durum ve oluşturulma tarihine göre servis taleplerini listeleyin.</p></div></div>
+<section class="card" style="padding:22px;margin-bottom:22px">
+  <form method="get" action="{{ url_for('filtreli_rapor') }}" class="report-filter">
+    <div><label for="durum">Talep durumu</label><select name="durum" id="durum"><option value="">Tüm durumlar</option>{% for kod, ad in durumlar.items() %}<option value="{{ kod }}" {{ 'selected' if kod == durum }}>{{ ad }}</option>{% endfor %}</select></div>
+    <div><label for="baslangic">Başlangıç tarihi</label><input type="date" name="baslangic" id="baslangic" value="{{ baslangic }}"></div>
+    <div><label for="bitis">Bitiş tarihi</label><input type="date" name="bitis" id="bitis" value="{{ bitis }}"></div>
+    <div class="report-actions"><button class="primary">Raporla</button><a class="button secondary" href="{{ url_for('filtreli_rapor') }}">Temizle</a></div>
+  </form>
+  <p class="hint" style="margin-top:12px">Tarih aralığına başlangıç ve bitiş günleri dahildir. Tarihler UTC olarak kaydedilir.</p>
+  {% if hata %}<p role="alert" id="rapor-hata" class="notice error" style="margin-top:14px">{{ hata }}</p>{% endif %}
+</section>
+{% if not hata %}<section class="card list-card">
+  <div class="section-head"><h2>Rapor sonuçları</h2><strong id="rapor-sayi">{{ sonuclar|length }} kayıt</strong></div>
+  {% if sonuclar %}<div class="table-scroll"><table><thead><tr><th>Talep no</th><th>Cihaz</th><th>Durum</th><th>Oluşturulma tarihi</th><th>Detay</th></tr></thead><tbody>
+  {% for t in sonuclar %}<tr data-request-id="{{ t.talep_id }}"><td>#{{ t.talep_id }}</td><td>{{ t.marka }} {{ t.model }}</td><td><span class="status {{ t.durum|lower }}">{{ durumlar[t.durum] }}</span></td><td>{{ t.olusturma_tarihi }}</td><td><a class="button secondary detail-button" href="{{ url_for('talep_detay',talep_id=t.talep_id) }}">Görüntüle</a></td></tr>{% endfor %}</tbody></table></div>
+  {% else %}<div class="empty" id="rapor-bos">Filtrelere uygun servis talebi bulunamadı.</div>{% endif %}
+</section>{% endif %}
+{% endblock %}

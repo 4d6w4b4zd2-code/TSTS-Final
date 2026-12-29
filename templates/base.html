@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}TSTS{% endblock %} | Teknik Servis</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <div class="topinner">
+    <a class="brand" href="{{ url_for('ana_sayfa') }}"><span class="brandmark">TS</span><span>Teknik Servis<small>Takip Sistemi</small></span></a>
+    {% if g.kullanici %}
+    <nav aria-label="Ana menü">
+      <a href="{{ url_for('ana_sayfa') }}" class="{{ 'active' if request.endpoint == 'ana_sayfa' }}">Talepler</a>
+      {% if g.kullanici.rol in ('gorevli','teknisyen') %}<a href="{{ url_for('sorgular') }}" class="{{ 'active' if request.endpoint == 'sorgular' }}">Sorgular</a>{% endif %}
+      {% if g.kullanici.rol == 'gorevli' %}<a href="{{ url_for('filtreli_rapor') }}" class="{{ 'active' if request.endpoint == 'filtreli_rapor' }}">Raporlar</a>{% endif %}
+    </nav>
+    <div class="identity"><span>{{ g.kullanici.ad }}<small>{{ roller[g.kullanici.rol] }}</small></span>
+      <form action="{{ url_for('cikis') }}" method="post"><input type="hidden" name="csrf" value="{{ session.csrf }}"><button class="logout">Çıkış</button></form>
+    </div>
+    {% endif %}
+  </div>
+</header>
+<main class="container">
+  {% for category, message in get_flashed_messages(with_categories=true) %}
+  <div role="status" class="notice {{ category }}">{{ message }}</div>
+  {% endfor %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block title %}Hata {{ kod }}{% endblock %}
+{% block content %}
+<section class="card error-page"><span class="kicker">HATA {{ kod }}</span><h1>{{ mesaj }}</h1><a class="button primary" href="{{ url_for('ana_sayfa') }}">Ana sayfaya dön</a></section>
+{% endblock %}

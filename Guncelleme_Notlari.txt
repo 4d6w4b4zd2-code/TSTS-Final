@@ -1,0 +1,94 @@
+20.12.2026 – Vize sonrası uygulama iyileştirmeleri
+
+FR-01: Kayıtlı cihaz seçimi yerine marka, model, isteğe bağlı seri numarası
+ve arıza açıklaması doğrudan girilir. Cihaz bilgileri için uyarı eklenmiştir.
+FR-05: Müşterinin karar bekleyen teklifinde Fiyat verildi durumu ve
+Teklifi görüntüle bağlantısı bulunmaktadır. Ret öncesinde onay istenir.
+FR-08: Servis görevlisi teslimi onaylamadan önce dört haneli kodu girmelidir.
+Bu eğitim demosunda yalnızca 0000 geçerlidir. Gerçek SMS yoktur.
+FR-09 (yeni): Müşteri ad, soyad, telefon, e-posta, adres ve parola ile
+hesap oluşturabilir; e-posta ve parola ile giriş yapabilir.
+NFR-02: Teknisyenler sorgularda yalnızca kendi işlerini ve tekliflerini
+görür. Servis görevlisi tüm kayıtları görüntüleyebilir.
+NFR-03: Durum sıralaması, kapalı taleplerin ayrılması, model başlıkları,
+Türkçe örnek veriler ve açık işlem bağlantıları kullanılabilirliği destekler.
+
+Veri modeli: Musteri tablosuna e_posta (benzersiz), adres ve parola_hash
+alanları eklenmiştir. Eski beş tablo ve ilişkiler korunmuştur. Cihaz türü
+yeni taleplerde Belirtilmedi olarak kaydedilir; ekran alanı kaldırılmıştır.
+Mevcut servis talebi durumları değiştirilmemiş, yalnızca gösterim etiketleri
+düzenlenmiştir. Kapalı talepler DELIVERED ve REJECTED olarak kalmıştır.
+Gerçek SMS, kimlik doğrulama hizmetleri ve ticari kullanım kapsam dışıdır.
+
+Son arayüz düzenlemesi: Açık/kapalı taleplerde ve sorgularda Detay
+sütunu ile Görüntüle butonları eklendi. Müşteri teklif butonu korundu.
+
+
+Son iş kuralı değişiklikleri:
+FR-02 / A-02: İlk varsayım (yeniden atama yok) revize edilmiştir.
+Aynı anda bir teknisyen atanabilir ancak hizmet kesintisi gibi durumlarda
+servis görevlisi, cihaz teslime hazır olmadan önce teknisyeni değiştirebilir.
+Durum, inceleme ve teklif korunur. Teknisyen kimliği müşteriye gösterilmez.
+FR-07: Onarım tamamlanırken yapılan işlemler ve kontrol sonucu zorunlu
+olarak yazılır. Boş notla REPAIRED durumuna geçilemez.
+Veri modeli: Servis_Talebi tablosuna onarim_sonucu ve
+teklif_teknisyen_id (Teknisyen FK) alanları eklenmiştir. Atama kuralı
+güncellenmiş; teklif sahibi değişmez ve yeni onarım sonucu zorunludur.
+Önceki tamamlanmış kayıtların olmayan notları boş bırakılır.
+Önceki vize belgeleri tarihsel sürümler olarak korunmuştur; bu dosya
+çalışan uygulamanın güncel gereksinimlerini açıklar.
+
+Cihaz kabulü ve teslimat adresi:
+FR-01: Yeni talep oluşturulurken geri teslimat adresi seçilir. Adres talep
+üzerinde saklanır. Müşteri, kayıtta zorunlu birinci ve isteğe bağlı ikinci
+adresi girebilir; talep oluştururken kaydedilmiş veya farklı bir adres
+seçebilir. Teknisyen adresi göremez.
+FR-02 / FR-10: Servis görevlisi cihazın servise fiziksel olarak ulaştığını
+kaydetmelidir. Cihaz kabul edilmeden teknisyen ataması yapılamaz.
+FR-05 / FR-08 / FR-11: Teklif reddedilirse talep REJECTED durumunda kapanır.
+Cihazın onarılmadan iadesi ayrıca 0000 demo koduyla kaydedilebilir.
+Yeni servis talebi durumu eklenmemiştir. Gerçek kargo takibi, kargo
+entegrasyonu, SMS ve gerçek teslimat organizasyonu kapsam dışıdır.
+Veri modeli: Musteri.adres2, Servis_Talebi.cihaz_alindi,
+Servis_Talebi.teslimat_adresi, Servis_Talebi.iade_tarihi eklenmiştir.
+Detay ekranında cihaz modeli de gösterilir. Eski taleplerin teslimat
+adresi ve iade tarihi yoksa boş bırakılır; atanmış cihazların kabul
+edildiği varsayılır. Eski vize tasarımının kapsamı değişmiş olup bu notlar
+uygulamanın güncel iş kurallarını belirtmektedir.
+
+Son adres düzenlemesi – önceki iki sabit adres yaklaşımı değiştirilmiştir.
+FR-01 / FR-09: Talep sırasında müşteri açık adres yazar, Ev / İş / Diğer
+türünü seçer ve isterse Yeni adres ekle ile birden fazla adres girer.
+Teslimat için tek bir adres seçilir. Adresimi kaydet kutusu işaretlenmiş
+adresler müşterinin hesabına kalıcı olarak eklenir. İşaretlenmemiş seçili
+adres sadece o talepte saklanır. Kayıt formunda da ilk adresin ardından
+isteğe bağlı yeni adresler eklenebilir.
+Adresler Musteri_Adresi tablosunda müşteri ile bire çok ilişkiyle saklanır.
+Eski Musteri.adres ve adres2 sütunlarının içeriği bir kez aktarılır;
+önceki sütunlar uyumluluk amaçlı tutulur. Türü önceden belirlenmemiş
+adresler Diğer olarak aktarılır. Talepte seçilen adres ve türü ayrıca
+saklanır. Bu nedenle güncel şema altı tablodan oluşur.
+
+Arayüz: Cihaz kabulü ve teklif reddi için tarayıcı onayı yerine site içi
+onay penceresi kullanılır. Vazgeç işlemi durumu değiştirmez.
+
+Final teslim kontrolü – 20.12.2026
+FR-01: Seri numarası eşleşen cihazın açık talebi varsa yeni talep
+oluşturulmaz; mevcut talebe bağlantı veren site içi uyarı gösterilir.
+Kapalı talep sonrasında yeni talep açılabilir. Seri numarası isteğe
+bağlı olduğu için numarasız cihazlarda aynı fiziksel cihaz doğrulanamaz.
+Demo müşteri e-postaları @example.test uzantılı temsili adreslerdir.
+Eski veriler korunur. Temiz demo verisindeki aynı model iki ayrı
+fiziksel cihaz farklı seri numaralarıyla gösterilmiştir.
+Jira: TSTS-30, TSTS-31 geliştirme tamamlandı; TSTS-32 son yükleme görevi.
+Vizedeki orijinal ERD/UML dosyaları değiştirilmemiştir. Bu notlar ve
+güncel SQL, çalışan sürümün vize tasarımından farklarını belgeler.
+
+Son adres arayüzü düzeltmesi:
+FR-01 / FR-09: Hesap açarken adres istenmez ve otomatik kayıtlı adres
+oluşturulmaz. Kayıtlı adres yoksa başlık gösterilmez. Yeni adres ekle
+butonundan sonra form açılır. Adresi kaydet, adresi bu talebe ekler;
+gelecek işlemler için kaydetme kutusu işaretlenirse başarılı talep
+oluşturulduğunda hesapta saklanır. Boş adresle talep oluşturulamaz.
+Önceki demo hesaplarının otomatik temsili adresleri bir kez kaldırılır;
+kullanıcının kaydettiği adresler ve önceki talep adresleri korunur.

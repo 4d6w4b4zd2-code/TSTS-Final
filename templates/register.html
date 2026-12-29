@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Müşteri hesabı oluştur{% endblock %}
+{% block content %}
+<a class="back" href="{{ url_for('giris') }}">← Giriş sayfasına dön</a>
+<div class="page-head"><div><h1>Müşteri hesabı oluştur</h1><p class="muted">Servis taleplerinizi ve fiyat tekliflerinizi tek hesabınızdan takip edin.</p></div></div>
+<form method="post" class="card form-card stack">
+  <input type="hidden" name="csrf" value="{{ session.csrf }}">
+  <h2>İletişim bilgileriniz</h2>
+  <div class="form-grid">
+    <div class="stack"><label for="ad">Ad</label><input id="ad" name="ad" required maxlength="60" autocomplete="given-name" value="{{ request.form.get('ad','') }}"></div>
+    <div class="stack"><label for="soyad">Soyad</label><input id="soyad" name="soyad" required maxlength="60" autocomplete="family-name" value="{{ request.form.get('soyad','') }}"></div>
+    <div class="stack"><label for="telefon">Telefon numarası</label><input id="telefon" name="telefon" type="tel" required maxlength="25" autocomplete="tel" placeholder="05XX XXX XX XX" value="{{ request.form.get('telefon','') }}"></div>
+    <div class="stack"><label for="e_posta">E-posta adresi</label><input id="e_posta" name="e_posta" type="email" required maxlength="160" autocomplete="email" value="{{ request.form.get('e_posta','') }}"></div>
+  </div>
+  <hr>
+  <h2>Giriş bilgileriniz</h2>
+  <div class="form-grid">
+    <div class="stack"><label for="parola">Parola</label><input id="parola" type="password" name="parola" minlength="8" maxlength="128" required autocomplete="new-password"><p class="hint">En az 8 karakter.</p></div>
+    <div class="stack"><label for="parola_tekrar">Parolayı tekrar girin</label><input id="parola_tekrar" type="password" name="parola_tekrar" minlength="8" maxlength="128" required autocomplete="new-password"></div>
+  </div>
+  <div class="actions"><a class="button secondary" href="{{ url_for('giris') }}">Vazgeç</a><button class="primary">Hesap oluştur</button></div>
+</form>
+{% endblock %}
